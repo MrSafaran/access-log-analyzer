@@ -45,3 +45,47 @@ def parse_log_line(line):
         'status': int(data['status']),
         'hour': hour_key
     }
+
+def analyze_log(filepath):
+    """
+    Processes the log file line-by-line (streaming) to optimize memory usage.
+    Aggregates metrics for requests, unique IPs, top endpoints, and error rates.
+    """
+    start_time = time.time()
+    
+    total_requests = 0
+    malformed_lines = 0
+    ip_counter = Counter()
+    endpoint_counter = Counter()
+    status_counter = Counter()
+    hourly_counter = Counter()
+
+    # Read line-by-line  
+    with open_log_file(filepath) as f:
+        for line in f:
+            parsed = parse_log_line(line)
+            if not parsed:
+                malformed_lines += 1
+                continue
+            
+            total_requests += 1
+            ip_counter[parsed['ip']] += 1
+            endpoint_counter[parsed['endpoint']] += 1
+            status_counter[parsed['status']] += 1
+            hourly_counter[parsed['hour']] += 1
+
+    elapsed_time = time.time() - start_time
+    
+    # Calculate total error rate (HTTP status codes 4xx and 5xx)
+    error_count = sum(count for status, count in status_counter.items() if status >= 400)
+    error_rate = (error_count / total_requests * 100) if total_requests > 0 else 0.0
+
+    return {
+        'elapsed_time_sec': round(elapsed_time, 4),
+        'total_requests': total_requests,
+        'malformed_lines': malformed_lines,
+        'unique_ips_count': len(ip_counter),
+        'top_endpoints': endpoint_counter.most_common(10),
+        'error_rate_pct': round(error_rate, 2),
+        'hourly_distribution': sorted(hourly_counter.items())
+    }
