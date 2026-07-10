@@ -89,3 +89,52 @@ def analyze_log(filepath):
         'error_rate_pct': round(error_rate, 2),
         'hourly_distribution': sorted(hourly_counter.items())
     }
+
+def print_cli_report(results):
+    """
+    Prints a clean, formatted report to the terminal.
+    """
+    print("=" * 50)
+    print("               * LOG ANALYSIS REPORT *               ")
+    print("=" * 50)
+    print(f"Execution Time   : {results['elapsed_time_sec']} seconds")
+    print(f"Total Requests   : {results['total_requests']:,}")
+    print(f"Malformed Lines  : {results['malformed_lines']:,}")
+    print(f"Unique IPs       : {results['unique_ips_count']:,}")
+    print(f"Error Rate (4x/5x): {results['error_rate_pct']}%")
+    print("-" * 50)
+
+    print("\n Top 10 Most Visited Endpoints:")
+    for ep, count in results['top_endpoints']:
+        print(f"  - {ep:<35} {count:,} hits")
+
+    print("\n Hourly Request Distribution:")
+    for hour, count in results['hourly_distribution']:
+        print(f"  - {hour} : {count:,} requests")
+
+    print("=" * 50)
+
+
+def main():
+    """
+    Command Line Interface.
+    """
+    parser = argparse.ArgumentParser(description="Simple & Efficient Access Log Analyzer")
+    parser.add_argument("logfile", help="Path to the access log file (.log or .gz)")
+    parser.add_argument("--json", action="store_true", help="Output summary in JSON format")
+
+    args = parser.parse_args()
+
+    try:
+        results = analyze_log(args.logfile)
+        if args.json:
+            print(json.dumps(results, indent=2))
+        else:
+            print_cli_report(results)
+    except FileNotFoundError:
+        print(f"Error: File '{args.logfile}' not found.", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
